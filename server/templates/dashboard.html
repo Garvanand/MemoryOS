@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MemoryOS | Belief Trajectory</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/babel-standalone@6/babel.min.js"></script>
+</head>
+<body class="bg-slate-50 font-sans text-slate-800">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        function MemoryDashboard() {
+            const [query, setQuery] = React.useState("");
+            const [result, setResult] = React.useState(null);
+            const [loading, setLoading] = React.useState(false);
+
+            const handleSearch = async (e) => {
+                e.preventDefault();
+                setLoading(true);
+                try {
+                    const res = await fetch(`/api/v1/memoryos/query?q=${encodeURIComponent(query)}`);
+                    const data = await res.json();
+                    setResult(data);
+                } catch (e) {
+                    console.error("Failed query", e);
+                }
+                setLoading(false);
+            };
+
+            return (
+                <div className="max-w-4xl mx-auto p-8">
+                    <header className="mb-10 text-center">
+                        <i data-lucide="brain-circuit" className="w-12 h-12 mx-auto text-indigo-600 mb-4"></i>
+                        <h1 className="text-4xl font-bold text-slate-900 tracking-tight">MemoryOS</h1>
+                        <p className="text-slate-500 mt-2">Personal Belief Trajectory Graph</p>
+                    </header>
+
+                    <form onSubmit={handleSearch} className="mb-8">
+                        <div className="relative flex items-center">
+                            <i data-lucide="search" className="w-6 h-6 absolute left-4 text-slate-400"></i>
+                            <input 
+                                type="text" 
+                                value={query}
+                                onChange={(e) => setQuery(e.target.value)}
+                                placeholder="What do I think about inflation?"
+                                className="w-full bg-white border border-slate-200 text-lg rounded-full py-4 pl-14 pr-6 shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-shadow"
+                            />
+                            <button type="submit" disabled={loading || !query} className="absolute right-3 bg-indigo-600 text-white px-6 py-2 rounded-full font-medium hover:bg-indigo-700 disabled:opacity-50">
+                                {loading ? 'Querying...' : 'Trace'}
+                            </button>
+                        </div>
+                    </form>
+
+                    {result && (
+                        <div className="bg-white rounded-2xl p-8 shadow-sm border border-slate-100 animate-fade-in">
+                            <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
+                                <i data-lucide="git-commit" className="w-5 h-5 text-indigo-500"></i>
+                                Computed Trajectory
+                            </h2>
+                            <p className="text-lg text-slate-700 leading-relaxed mb-8 bg-indigo-50 p-6 rounded-xl italic">
+                                {result.trajectory_summary}
+                            </p>
+
+                            <h3 className="text-sm font-bold text-slate-400 uppercase tracking-wider mb-4">Foundational Data Points</h3>
+                            <div className="space-y-4 relative before:absolute before:inset-0 before:ml-5 before:-translate-x-px md:before:mx-auto md:before:translate-x-0 before:h-full before:w-0.5 before:bg-gradient-to-b before:from-transparent before:via-slate-200 before:to-transparent">
+                                {result.data_points.map((pt, i) => (
+                                    <div key={i} className="relative flex items-center justify-between md:justify-normal md:odd:flex-row-reverse group is-active">
+                                        <div className="flex items-center justify-center w-10 h-10 rounded-full border-4 border-white bg-indigo-100 text-indigo-600 shadow shrink-0 md:order-1 md:group-odd:-translate-x-1/2 md:group-even:translate-x-1/2">
+                                            <i data-lucide={pt.stance.includes("agreement") ? "check" : "eye"} className="w-4 h-4"></i>
+                                        </div>
+                                        <div className="w-[calc(100%-4rem)] md:w-[calc(50%-2.5rem)] p-4 rounded border border-slate-200 bg-white shadow-sm">
+                                            <div className="flex items-center justify-between mb-1">
+                                                <div className="font-bold text-slate-900">{pt.source}</div>
+                                                <div className="text-xs text-slate-500">{pt.date}</div>
+                                            </div>
+                                            <div className="text-sm text-slate-600">Inferred Stance: <span className="font-medium text-indigo-600">{pt.stance}</span></div>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<MemoryDashboard />);
+    </script>
+    <script>
+        setTimeout(() => lucide.createIcons(), 100);
+    </script>
+</body>
+</html>

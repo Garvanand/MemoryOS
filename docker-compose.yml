@@ -1,0 +1,86 @@
+version: '3.8'
+
+services:
+  memoryos_api:
+    build: .
+    ports:
+      - "8019:8000"
+    environment:
+      - PORT=8000
+      - REDIS_URL=redis://memoryos_redis:6379/0
+      - DB_URL=postgresql://memoryos_user:memoryos_pass@memoryos_postgres:5432/memoryos
+      - MINIO_ENDPOINT=memoryos_minio:9000
+      - MINIO_ACCESS_KEY=minioadmin
+      - MINIO_SECRET_KEY=minioadmin
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+      - GROQ_API_KEY=${GROQ_API_KEY}
+    depends_on:
+      - memoryos_postgres
+      - memoryos_redis
+      - memoryos_chroma
+      - memoryos_minio
+    restart: unless-stopped
+
+  memoryos_celery_worker:
+    build: .
+    command: celery -A server.worker.tasks.celery_app worker --loglevel=info
+    environment:
+      - REDIS_URL=redis://memoryos_redis:6379/0
+      - DB_URL=postgresql://memoryos_user:memoryos_pass@memoryos_postgres:5432/memoryos
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+    depends_on:
+      - memoryos_redis
+      - memoryos_postgres
+    restart: unless-stopped
+
+  memoryos_celery_beat:
+    build: .
+    command: celery -A server.worker.tasks.celery_app beat --loglevel=info
+    environment:
+      - REDIS_URL=redis://memoryos_redis:6379/0
+      - DB_URL=postgresql://memoryos_user:memoryos_pass@memoryos_postgres:5432/memoryos
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+    depends_on:
+      - memoryos_redis
+      - memoryos_celery_worker
+    restart: unless-stopped
+
+  memoryos_postgres:
+    image: postgres:15-alpine
+    environment:
+      - POSTGRES_USER=memoryos_user
+      - POSTGRES_PASSWORD=memoryos_pass
+      - POSTGRES_DB=memoryos
+    ports:
+      - "5439:5432"
+    volumes:
+      - memoryos_pg_data:/var/lib/postgresql/data
+
+  memoryos_redis:
+    image: redis:7-alpine
+    ports:
+      - "6389:6379"
+
+  memoryos_chroma:
+    image: chromadb/chroma:latest
+    ports:
+      - "8020:8000"
+    volumes:
+      - memoryos_chroma_data:/chroma/chroma
+
+  memoryos_minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      - MINIO_ROOT_USER=minioadmin
+      - MINIO_ROOT_PASSWORD=minioadmin
+    ports:
+      - "9009:9000"
+      - "9010:9001"
+    volumes:
+      - memoryos_minio_data:/data
+
+volumes:
+  memoryos_pg_data:
+  memoryos_chroma_data:
+  memoryos_minio_data:

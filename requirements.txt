@@ -1,0 +1,12 @@
+fastapi==0.104.1
+uvicorn==0.24.0
+pydantic==2.5.2
+sqlalchemy==2.0.23
+psycopg2-binary==2.9.9
+redis==5.0.1
+celery==5.3.6
+chromadb==0.4.18
+langgraph==0.0.15
+loguru==0.7.2
+anthropic==0.7.7
+requests==2.31.0
